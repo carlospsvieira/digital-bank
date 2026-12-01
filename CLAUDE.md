@@ -18,7 +18,8 @@ Fictional retail bank (portfolio project). Customers register, open accounts, de
 npm run db:up                 # Postgres in Docker (port 5432)
 npm run db:migrate            # apply migrations
 npm run db:seed               # demo user + system accounts
-npm run dev                   # web :3000, api :4000 (Swagger at :4000/docs), worker
+npm run dev                   # web :3000, api :4000 (Swagger at :4000/docs)
+npm run worker                # outbox worker (or WORKER_MODE=inline in apps/api/.env)
 npx turbo run lint typecheck test   # what CI runs (api tests need the DB up)
 npm run test:e2e              # Playwright (starts api + web itself)
 npm run reconcile             # ledger vs cached balances check

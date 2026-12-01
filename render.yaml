@@ -1,0 +1,23 @@
+# Render Blueprint (infrastructure as code) for the API. See docs/runbook.md#deploying.
+# Free web services sleep after ~15 min idle; the first request then takes ~30-60 s.
+services:
+  - type: web
+    name: digital-bank-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    # Deploys are triggered by .github/workflows/deploy.yml AFTER CI passes and migrations run.
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WORKER_MODE
+        value: inline # free tier has no background workers
+      - key: LOG_LEVEL
+        value: info
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # paste the Neon *pooled* connection string in the Render dashboard

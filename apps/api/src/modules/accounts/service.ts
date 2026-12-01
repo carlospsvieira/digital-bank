@@ -51,6 +51,10 @@ export async function openAccount(
   throw new Error('could not allocate an account number')
 }
 
+export function openAccountForUser(db: Db, userId: string, type: AccountType, ip?: string) {
+  return db.transaction((tx) => openAccount(tx, userId, type, ip))
+}
+
 export async function listAccounts(db: DbOrTx, userId: string) {
   return db.select().from(accounts).where(eq(accounts.userId, userId)).orderBy(accounts.createdAt)
 }

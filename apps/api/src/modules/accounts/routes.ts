@@ -14,7 +14,7 @@ import {
   listAccounts,
   getOwnedAccount,
   listAccountTransactions,
-  openAccount,
+  openAccountForUser,
   type AccountRow,
 } from './service'
 
@@ -53,8 +53,11 @@ export async function accountRoutes(app: FastifyInstance) {
       schema: { ...common, body: OpenAccountRequest, response: { 201: Account } },
     },
     async (request, reply) => {
-      const account = await app.db.transaction((tx) =>
-        openAccount(tx, userId(request), request.body.type, request.ip),
+      const account = await openAccountForUser(
+        app.db,
+        userId(request),
+        request.body.type,
+        request.ip,
       )
       return reply.status(201).send(toAccountDto(account))
     },

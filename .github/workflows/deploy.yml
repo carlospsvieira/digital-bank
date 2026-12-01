@@ -1,0 +1,68 @@
+# Continuous deployment: runs after CI succeeds on main.
+#   1. migrate the production DB (Neon)   2. deploy the API (Render)   3. smoke test
+# The web app deploys itself through Vercel's Git integration.
+# Migrations run BEFORE the new API starts, so every migration must be backwards compatible
+# with the running code (expand/contract — see .claude/skills/db-migration).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false # never interrupt a deploy halfway
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.WEB_URL }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Migrate production database
+        run: npm run db:migrate
+        env:
+          # Neon *direct* (non-pooled) connection string — migrations shouldn't go through PgBouncer.
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_DIRECT_URL }}
+
+      - name: Trigger Render deploy
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+
+      - name: Smoke test
+        env:
+          API_URL: ${{ vars.API_URL }}
+          WEB_URL: ${{ vars.WEB_URL }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          # Wait until the NEW release serves traffic (Render builds the image first,
+          # and free instances cold-start): up to ~10 minutes.
+          for i in $(seq 1 60); do
+            version=$(curl -fsS --max-time 20 "$API_URL/health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)
+            if [ "$version" = "$EXPECTED_SHA" ] && curl -fsS --max-time 20 "$API_URL/ready" | grep -q ready; then
+              echo "API $version is live and ready"; break
+            fi
+            [ "$i" = 60 ] && { echo "API did not reach version $EXPECTED_SHA (last seen: ${version:-none})"; exit 1; }
+            sleep 10
+          done
+          curl -fsS --max-time 30 -o /dev/null -w "web %{http_code}\n" "$WEB_URL/"
