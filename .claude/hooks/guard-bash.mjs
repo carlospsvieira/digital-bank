@@ -26,11 +26,11 @@ const cmd = stripHeredocs(raw)
 
 const rules = [
   [
-    /\bgit\s+push\b[^|;&]*(\s--force\b|\s-f\b|\s--force-with-lease\b)/,
+    /\bgit\s+push\b[^|;&\n]*(\s--force\b|\s-f\b|\s--force-with-lease\b)/,
     'Force-pushing rewrites shared history. Ask the user to do it if really needed.',
   ],
   [
-    /\bgit\s+[^|;&]*--no-verify\b/,
+    /\bgit\s+[^|;&\n]*--no-verify\b/,
     'Skipping git hooks (--no-verify) is not allowed. Fix the failing check instead.',
   ],
   [
@@ -50,7 +50,7 @@ const rules = [
     'Refusing a recursive delete of a root/home/whole-project path.',
   ],
   [
-    /\b(cat|less|head|tail|more)\s+[^|;&]*\.env(\s|$)/,
+    /\b(cat|less|head|tail|more)\s+(?!>)[^|;&\n>]*\.env(\s|$)/,
     'Reading .env files would expose secrets in the transcript. Use .env.example.',
   ],
 ]

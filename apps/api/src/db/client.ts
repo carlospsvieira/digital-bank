@@ -1,0 +1,16 @@
+import { drizzle } from 'drizzle-orm/node-postgres'
+import pg from 'pg'
+import * as schema from './schema'
+
+export function createDb(connectionString: string, options: { max?: number } = {}) {
+  const pool = new pg.Pool({ connectionString, max: options.max ?? 10 })
+  const db = drizzle(pool, { schema })
+  return { db, pool }
+}
+
+export type Db = ReturnType<typeof createDb>['db']
+/** A Drizzle transaction handle. Pass it down so all work commits atomically. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+export type DbOrTx = Db | Tx
+
+export { schema }

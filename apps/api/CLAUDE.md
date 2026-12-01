@@ -19,7 +19,7 @@ test/                  integration test helpers
 
 ## Rules
 - **Layering:** `routes.ts` parses/validates HTTP (schemas from `@bank/contracts`) and calls a service. Business rules and transactions live in `service.ts`. Routes never touch `db` directly.
-- **Ledger boundary:** only `modules/ledger/` may insert `ledger_entries` / `ledger_transactions` or change `accounts.balance`. Other modules call `ledger.post(tx, …)`. `src/architecture.test.ts` fails the build if this is violated.
+- **Ledger boundary:** only `modules/ledger/` may insert `ledger_entries` / `ledger_transactions` or change `accounts.balance`. Other modules call `postTransaction(tx, …)`. `src/architecture.test.ts` fails the build if this is violated.
 - **One DB transaction per money movement**, using `db.transaction(async (tx) => …)`. Pass `tx` down — never mix `db` and `tx` inside one operation.
 - **Locking:** lock account rows with `.for('update')` **ordered by id** before reading balances (see `ledger.service.ts`).
 - **Idempotency:** money-moving routes wrap their work in `withIdempotency(...)` inside the same transaction.

@@ -20,7 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d db",
-    "db:generate": "npm run db:generate -w @bank/api",
+    "db:generate": "npm run db:generate -w @bank/api --",
     "db:migrate": "npm run db:migrate -w @bank/api",
     "db:seed": "npm run db:seed -w @bank/api",
     "reconcile": "npm run reconcile -w @bank/api",

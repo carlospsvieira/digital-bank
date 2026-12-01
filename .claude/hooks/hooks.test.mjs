@@ -43,6 +43,8 @@ test('guard-bash allows normal commands', () => {
     'rm -rf apps/api/dist',
     'git push -u origin feat/x',
     'cat .env.example',
+    'cat > .env.example <<EOF\nX=1\nEOF\ncp .env.example .env',
+    'cat README.md\nls .env',
   ]) {
     assert.equal(bash(cmd).code, 0, `expected allow: ${cmd}`)
   }
