@@ -1,0 +1,42 @@
+# AI code review on pull requests, using the same project rules (CLAUDE.md) and
+# reviewer subagents (.claude/agents) the team uses locally.
+# Optional: runs only when the ANTHROPIC_API_KEY repository secret is configured.
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  review:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Skip (no ANTHROPIC_API_KEY secret)
+        if: env.HAS_KEY != 'true'
+        run: echo "Set the ANTHROPIC_API_KEY secret to enable AI review."
+
+      - uses: actions/checkout@v5
+        if: env.HAS_KEY == 'true'
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        if: env.HAS_KEY == 'true'
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Follow CLAUDE.md and the nested apps/*/CLAUDE.md rules.
+            - If the diff touches auth, cookies, sessions or the web↔api boundary, apply the checklist in .claude/agents/security-reviewer.md.
+            - If it touches money (ledger, payments, accounts, amounts, schema), apply .claude/agents/ledger-auditor.md.
+            Post concise inline comments for real problems only (with a suggested fix), then one summary comment.
+            Don't comment on formatting — Prettier and ESLint already run in CI.

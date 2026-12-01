@@ -1,0 +1,4 @@
+{
+  "extends": "@bank/tsconfig/node.json",
+  "include": ["src"]
+}

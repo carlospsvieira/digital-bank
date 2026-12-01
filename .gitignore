@@ -45,3 +45,15 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# monorepo
+**/node_modules
+**/.next/
+**/dist/
+**/coverage/
+.turbo
+**/.turbo
+**/test-results/
+**/playwright-report/
+**/blob-report/
+!.env.example
