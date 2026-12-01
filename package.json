@@ -2,33 +2,33 @@
   "name": "digital-bank",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "test": "vitest",
-    "test:e2e": "playwright test"
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=22"
   },
-  "dependencies": {
-    "next": "16.3.5",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "npm run test:e2e -w @bank/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d db",
+    "db:generate": "npm run db:generate -w @bank/api",
+    "db:migrate": "npm run db:migrate -w @bank/api",
+    "db:seed": "npm run db:seed -w @bank/api",
+    "reconcile": "npm run reconcile -w @bank/api",
+    "worker": "npm run worker -w @bank/api"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
-    "@tailwindcss/postcss": "^4",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/react": "^16.3.3",
-    "@types/node": "^24.13.6",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^6.1.1",
-    "eslint": "^9",
-    "eslint-config-next": "16.3.5",
-    "jsdom": "^30.1.0",
-    "tailwindcss": "^4",
-    "typescript": "^5",
-    "vitest": "^5.0.1"
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13",
+    "typescript": "^5"
   }
 }
