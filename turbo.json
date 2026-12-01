@@ -13,7 +13,7 @@
     },
     "lint": {},
     "test": {
-      "env": ["DATABASE_URL", "TEST_DATABASE_URL", "JWT_SECRET"],
+      "env": ["DATABASE_URL", "TEST_DATABASE_URL", "JWT_SECRET", "SKIP_DB_TESTS"],
       "outputs": []
     },
     "dev": {

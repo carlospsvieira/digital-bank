@@ -24,7 +24,8 @@
     "db:migrate": "npm run db:migrate -w @bank/api",
     "db:seed": "npm run db:seed -w @bank/api",
     "reconcile": "npm run reconcile -w @bank/api",
-    "worker": "npm run worker -w @bank/api"
+    "worker": "npm run worker -w @bank/api",
+    "test:hooks": "node --test .claude/hooks/hooks.test.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.1",
