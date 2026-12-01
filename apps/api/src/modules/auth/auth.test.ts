@@ -1,4 +1,6 @@
+import { isNotNull } from 'drizzle-orm'
 import { expect, it } from 'vitest'
+import { refreshTokens } from '../../db/schema'
 import { bearer, describeDb, registerUser, useTestApp } from '../../../test/helpers'
 
 describeDb('auth', () => {
@@ -89,13 +91,46 @@ describeDb('auth', () => {
     const rotated = first.json().refreshToken
     expect(rotated).not.toBe(tokens.refreshToken)
 
-    // Attacker replays the old token → rejected AND the whole family is revoked.
+    // Attacker replays the old token after the grace period → rejected AND the family is revoked.
+    await ctx.db
+      .update(refreshTokens)
+      .set({ revokedAt: new Date(Date.now() - 60_000) })
+      .where(isNotNull(refreshTokens.revokedAt))
     expect((await refresh(tokens.refreshToken)).statusCode).toBe(401)
     expect((await refresh(rotated)).statusCode).toBe(401)
   })
 
-  it('logout revokes the refresh token', async () => {
+  it('tolerates concurrent refreshes with the same token (parallel page requests)', async () => {
     const { tokens } = await registerUser(ctx.app)
+    const results = await Promise.all(
+      Array.from({ length: 3 }, () =>
+        ctx.app.inject({
+          method: 'POST',
+          url: '/v1/auth/refresh',
+          payload: { refreshToken: tokens.refreshToken },
+        }),
+      ),
+    )
+    expect(results.map((r) => r.statusCode)).toEqual([200, 200, 200])
+    // …and the session survives: every issued token still works.
+    for (const r of results) {
+      const again = await ctx.app.inject({
+        method: 'POST',
+        url: '/v1/auth/refresh',
+        payload: { refreshToken: r.json().refreshToken },
+      })
+      expect(again.statusCode).toBe(200)
+    }
+  })
+
+  it('logout revokes the refresh token (even one rotated seconds ago)', async () => {
+    const { tokens: original } = await registerUser(ctx.app)
+    const rotated = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/refresh',
+      payload: { refreshToken: original.refreshToken },
+    })
+    const tokens = rotated.json()
     const out = await ctx.app.inject({
       method: 'POST',
       url: '/v1/auth/logout',

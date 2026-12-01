@@ -12,6 +12,7 @@ The API is a separate service on another domain. Storing tokens in `localStorage
 * The API issues a **15-minute JWT access token** (HS256) and a **7-day opaque refresh token**.
 * The **Next.js app is a Backend-for-Frontend**: it receives the tokens in Server Actions and stores them in `httpOnly; Secure; SameSite=Lax` cookies. The browser never talks to the API.
 * Refresh tokens are stored hashed (SHA-256), **rotated** on every use, and grouped in a family; reuse of a rotated token revokes the family (theft detection).
+* **Rotation grace period (10 s):** when an access token expires, the browser fires several requests at once (page + prefetches), each presenting the same refresh token to `proxy.ts`. Without a grace window the 2nd request looks like theft and logs the user out. A token revoked *by rotation* less than 10 s ago may therefore mint a new pair in the same family, unless the family was logged out or flagged. Found by an integration test written while designing the proxy refresh flow.
 * Passwords use **argon2id**. Auth endpoints are rate limited.
 
 ## Alternatives Considered
@@ -32,6 +33,7 @@ The API is a separate service on another domain. Storing tokens in `localStorage
 
 ### Negative / Neutral (Cons & Technical Debt)
 * Access tokens can't be revoked before they expire (≤ 15 min exposure).
+* A stolen refresh token replayed within 10 s of a legitimate rotation is not detected (grace-period trade-off).
 * The BFF must implement transparent refresh.
 
 ## Compliance & Validation
